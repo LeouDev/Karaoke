@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Karaoke TV</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="tv.css">
+</head>
+<body>
+<div id="stage">
+  <div id="playerWrap"></div>
+
+  <section id="idle" class="layer">
+    <div class="glow"></div>
+    <div class="idle-inner">
+      <h1>Scan to sing</h1>
+      <div class="qr qr-big" id="qrBig"></div>
+      <div class="room-label">Room code</div>
+      <div class="room-code" id="roomBig"></div>
+      <div class="phone-url" id="urlBig"></div>
+      <div class="idle-sub">Pick a song on your phone and it plays here</div>
+    </div>
+  </section>
+
+  <section id="card" class="layer">
+    <div class="glow"></div>
+    <div class="card-inner">
+      <div class="card-kicker">Up next</div>
+      <div class="card-singer" id="cardSinger"></div>
+      <div class="card-title" id="cardTitle"></div>
+      <div class="card-count"><span id="cardCount">6</span></div>
+      <div class="card-bar"><i id="cardBar"></i></div>
+      <div class="card-hint">Press OK to start now</div>
+    </div>
+  </section>
+
+  <div id="corner">
+    <div class="qr qr-small" id="qrSmall"></div>
+    <div class="corner-text"><span>Join</span><b id="roomSmall"></b></div>
+  </div>
+
+  <div id="strip"><span class="strip-label">Up next</span><span id="stripItems"></span></div>
+
+  <div id="paused">Paused</div>
+  <div id="press">Press OK to start</div>
+  <div id="notice"></div>
+
+  <section id="overlay">
+    <div class="ov-panel">
+      <h2>Queue</h2>
+      <ol id="ovList"></ol>
+      <div class="ov-empty" id="ovEmpty">Nothing queued yet</div>
+      <div class="ov-hint">Down to close</div>
+    </div>
+  </section>
+
+  <div id="fatal"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="shared.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="tv.js"></script>
+</body>
+</html>

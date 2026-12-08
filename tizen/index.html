@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Karaoke</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden;font-family:Arial,sans-serif;color:#fff}
+  iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#000}
+  #msg{position:absolute;left:0;right:0;top:45%;text-align:center;font-size:48px}
+  #msg small{display:block;margin-top:20px;font-size:30px;color:#aaa}
+</style>
+</head>
+<body>
+<div id="msg">Connecting&hellip;</div>
+<iframe id="tv" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+<script>
+var TV_URL = 'https://REPLACE-ME.vercel.app/tv.html'; // set by the lead before packaging
+
+var frame = document.getElementById('tv'), msg = document.getElementById('msg'), loadTimer;
+var loaded = false;
+
+try {
+  ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaFastForward'].forEach(function (k) {
+    try { tizen.tvinputdevice.registerKey(k); } catch (e) {}
+  });
+} catch (e) {}
+
+function load() {
+  loaded = false;
+  msg.style.display = 'block'; msg.textContent = 'Connecting…';
+  clearTimeout(loadTimer);
+  loadTimer = setTimeout(function () {
+    if (loaded) return;
+    msg.textContent = 'Can’t reach the karaoke server — check Wi-Fi';
+    var s = document.createElement('small'); s.textContent = 'Press OK to retry'; msg.appendChild(s);
+  }, 15000);
+  frame.src = TV_URL;
+}
+frame.addEventListener('load', function () { loaded = true; clearTimeout(loadTimer); msg.style.display = 'none'; focusFrame(); });
+
+function focusFrame() { try { frame.focus(); frame.contentWindow.focus(); } catch (e) {} }
+window.addEventListener('focus', focusFrame);
+setInterval(function () { if (loaded && document.activeElement !== frame) focusFrame(); }, 1000);
+
+function exitApp() { try { tizen.application.getCurrentApplication().exit(); } catch (e) {} }
+
+// The iframe normally has focus and gets keys itself; if the shell gets one, forward it.
+window.addEventListener('keydown', function (e) {
+  if (!loaded) {
+    if (e.keyCode === 13) load();
+    else if (e.keyCode === 10009) exitApp();
+    return;
+  }
+  // Back goes to tv.js too: it closes its overlay or replies kqExit
+  try { frame.contentWindow.postMessage({ kqKey: e.keyCode }, '*'); } catch (x) {}
+});
+// tv.js asks us to exit when Back is pressed with nothing to close
+window.addEventListener('message', function (e) {
+  if (e.source === frame.contentWindow && e.data && e.data.kqExit === true) exitApp();
+});
+load();
+</script>
+</body>
+</html>

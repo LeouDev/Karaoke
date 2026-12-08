@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120c1c">
+<title>Karaoke Queue</title>
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+<main id="app">
+  <section id="scan" class="screen" hidden>
+    <div class="hero">🎤</div>
+    <h1>Scan the QR code on the TV</h1>
+    <p class="muted">Point your camera at the code on the screen, or type the 6-character room code.</p>
+    <form id="codeForm" class="row">
+      <input id="codeInput" maxlength="6" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABC123" aria-label="Room code">
+      <button class="btn" type="submit">Join</button>
+    </form>
+    <p id="codeMsg" class="msg" role="alert"></p>
+  </section>
+
+  <section id="name" class="screen" hidden>
+    <div class="hero">🎶</div>
+    <h1>Who's singing?</h1>
+    <p class="muted">Your name shows on the TV next to your songs.</p>
+    <form id="nameForm" class="row">
+      <input id="nameInput" maxlength="30" autocomplete="nickname" placeholder="Your name" aria-label="Singer name">
+      <button class="btn" type="submit">Go</button>
+    </form>
+  </section>
+
+  <section id="main" hidden>
+    <header class="top">
+      <div>Singing as <b id="who"></b> <a href="#" id="changeName">change</a></div>
+      <div class="room">Room <b id="roomCode"></b></div>
+    </header>
+    <nav class="tabs" role="tablist">
+      <button id="tabSearch" role="tab" aria-selected="true">Find a song</button>
+      <button id="tabQueue" role="tab" aria-selected="false">Up next <span id="qCount" class="badge">0</span></button>
+    </nav>
+
+    <section id="paneSearch">
+      <form id="searchForm" class="row">
+        <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Song or artist" aria-label="Search songs">
+        <button class="btn" type="submit">Search</button>
+      </form>
+      <p id="searchMsg" class="msg" role="status"></p>
+      <ul id="results" class="list"></ul>
+    </section>
+
+    <section id="paneQueue" hidden>
+      <div id="now" class="now" hidden></div>
+      <p id="queueEmpty" class="muted center">Nobody in line yet. Add a song!</p>
+      <ol id="queue" class="list"></ol>
+    </section>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="shared.js"></script>
+<script src="phone.js"></script>
+</body>
+</html>
