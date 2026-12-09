@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Karaoke">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <title>Karaoke Queue</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="phone.css">
@@ -39,11 +41,13 @@
 
   <section id="main" hidden>
     <section id="viewHome" class="view">
-      <div class="topline">
-        <span class="chip-static">Room <b id="roomCode"></b></span>
-        <button id="avatarBtn" class="avatar" type="button" aria-label="Me"></button>
+      <div class="hero-banner">
+        <div class="topline">
+          <span class="chip-static">Room <b id="roomCode"></b></span>
+          <button id="avatarBtn" class="avatar" type="button" aria-label="Me"></button>
+        </div>
+        <h1 class="display greet"><span id="greet"></span><br><span id="who"></span></h1>
       </div>
-      <h1 class="display greet"><span id="greet"></span><br><span id="who"></span></h1>
       <div id="nowCard" class="card dark now-card">
         <span class="label">Now singing</span>
         <div class="now-body">

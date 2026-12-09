@@ -107,3 +107,13 @@ display:grid;grid-template-columns:repeat(4,1fr);align-items:center;background:#
 .tab-pill,.item.out,#toast,#toast.show,.pill-btn,.round-btn,.plus,.add,.chip,.tab{transition:opacity 150ms}
 .item.out{transform:none}#toast,#toast.show{transform:translate(-50%,0)}
 .pill-btn:active,.round-btn:active,.plus:active,.add:active,.chip:active,.tab:active{transform:none}}
+
+/* home hero: static photo banner behind the greeting */
+.hero-banner{position:relative;margin:0 0 12px;padding:16px 18px 22px;min-height:360px;border-radius:28px;overflow:hidden;color:#fff;
+  display:flex;flex-direction:column;justify-content:space-between;background:#0E0C0B url(img/hero-phone.jpg) center 30%/cover no-repeat}
+.hero-banner::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;
+  background:linear-gradient(180deg,rgba(14,12,11,.35) 0%,rgba(14,12,11,0) 30%,rgba(14,12,11,.25) 55%,rgba(14,12,11,.88) 100%)}
+.hero-banner>*{position:relative}
+.hero-banner .greet{margin-bottom:0;color:#fff}
+.hero-banner .chip-static{background:rgba(255,255,255,.18);color:#fff}
+.hero-banner .chip-static b{color:#fff}
