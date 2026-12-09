@@ -257,41 +257,68 @@
   }
 
   // ---------- keys ----------
-  function onKey(code) {
-    showHud();
-    if (S.mode === 'playing' || S.mode === 'paused') {
-      if (code === KEY.ENTER || code === KEY.PLAYPAUSE) pop('bPlay', S.mode === 'playing' ? 'Paused' : 'Playing');
-      else if (code === KEY.PLAY) pop('bPlay', 'Playing');
-      else if (code === KEY.PAUSE) pop('bPlay', 'Paused');
-      else if (code === KEY.RIGHT || code === KEY.FF) pop('bNext', 'Skipped');
-      else if (code === KEY.LEFT) pop('bPrev', 'Restarted');
-      else if (code === KEY.UP) pop('bList', 'Queue');
-    }
+  // During a song the remote drives the pill bar: the first press only shows it, Left/Right move the
+  // highlight, OK runs the highlighted button. Media keys (play/pause, fast-forward) still act directly.
+  var DOCK = ['bPrev', 'bPlay', 'bNext', 'bList'];
+  S.focus = 1;
+  function setFocus(i) {
+    S.focus = Math.max(0, Math.min(DOCK.length - 1, i));
+    DOCK.forEach(function (id, n) { $(id).classList.toggle('focus', n === S.focus); });
+  }
+  function hideHud() { clearTimeout(S.hudTimer); stage.classList.remove('hud'); }
+  function openOverlay(on) { S.overlay = on; stage.classList.toggle('ov-open', on); }
+  function togglePlay() {
     var P = S.player;
+    if (S.mode === 'playing') { pop('bPlay', 'Paused'); try { P.pauseVideo(); } catch (e) {} setMode('paused'); }
+    else if (S.mode === 'paused') { pop('bPlay', 'Playing'); try { P.playVideo(); } catch (e) {} setMode('playing'); }
+  }
+  function runDock(id) {
+    if (id === 'bPlay') togglePlay();
+    else if (id === 'bNext') { pop('bNext', 'Skipped'); if (S.cur) endSong('skipped'); }
+    else if (id === 'bPrev') {
+      pop('bPrev', 'Restarted');
+      try { S.player.seekTo(0, true); S.player.playVideo(); } catch (e) {}
+      if (S.mode === 'paused') setMode('playing');
+    } else if (id === 'bList') { pop('bList', 'Queue'); openOverlay(true); }
+  }
+  function onKey(code) {
+    var P = S.player;
+    if (S.press && (code === KEY.ENTER || code === KEY.PLAYPAUSE || code === KEY.PLAY)) {
+      setPress(false); try { P.playVideo(); } catch (e) {} return;
+    }
+    if (S.mode === 'playing' || S.mode === 'paused') {
+      if (code === KEY.PLAYPAUSE) { showHud(); togglePlay(); return; }
+      if (code === KEY.PLAY) { showHud(); if (S.mode === 'paused') togglePlay(); return; }
+      if (code === KEY.PAUSE) { showHud(); if (S.mode === 'playing') togglePlay(); return; }
+      if (code === KEY.FF) { showHud(); runDock('bNext'); return; }
+      if (S.overlay) {
+        if (code === KEY.DOWN || code === KEY.BACK) openOverlay(false);
+        showHud(); return;
+      }
+      if (code !== KEY.BACK) {
+        var visible = stage.classList.contains('hud');
+        showHud();
+        if (!visible) { setFocus(1); return; } // first press only wakes the bar
+        if (code === KEY.LEFT) setFocus(S.focus - 1);
+        else if (code === KEY.RIGHT) setFocus(S.focus + 1);
+        else if (code === KEY.ENTER) runDock(DOCK[S.focus]);
+        else if (code === KEY.UP) openOverlay(true);
+        else if (code === KEY.DOWN) hideHud();
+        return;
+      }
+      if (stage.classList.contains('hud')) { hideHud(); return; }
+    }
     switch (code) {
-      case KEY.ENTER: case KEY.PLAYPAUSE:
-        if (S.press) { setPress(false); try { P.playVideo(); } catch (e) {} }
-        else if (S.mode === 'card') startNow();
-        else if (S.mode === 'playing') { try { P.pauseVideo(); } catch (e) {} setMode('paused'); }
-        else if (S.mode === 'paused') { try { P.playVideo(); } catch (e) {} setMode('playing'); }
-        break;
-      case KEY.PLAY:
-        if (S.press || S.mode === 'paused') { setPress(false); try { P.playVideo(); } catch (e) {} if (S.mode === 'paused') setMode('playing'); }
-        break;
-      case KEY.PAUSE:
-        if (S.mode === 'playing') { try { P.pauseVideo(); } catch (e) {} setMode('paused'); }
+      case KEY.ENTER: case KEY.PLAYPAUSE: case KEY.PLAY:
+        if (S.mode === 'card') startNow();
         break;
       case KEY.RIGHT: case KEY.FF:
-        if (S.cur) endSong('skipped');
-        else if (S.mode === 'card') skipCard();
+        if (S.mode === 'card') skipCard();
         break;
-      case KEY.LEFT:
-        if (S.cur) { try { P.seekTo(0, true); P.playVideo(); } catch (e) {} if (S.mode === 'paused') setMode('playing'); }
-        break;
-      case KEY.UP: S.overlay = true; stage.classList.add('ov-open'); break;
-      case KEY.DOWN: S.overlay = false; stage.classList.remove('ov-open'); break;
+      case KEY.UP: openOverlay(true); break;
+      case KEY.DOWN: openOverlay(false); break;
       case KEY.BACK:
-        if (S.overlay) { S.overlay = false; stage.classList.remove('ov-open'); }
+        if (S.overlay) openOverlay(false);
         else if (window.parent !== window) window.parent.postMessage({ kqExit: true }, '*'); // Tizen shell exits the app
         break;
     }

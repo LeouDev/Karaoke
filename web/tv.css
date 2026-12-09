@@ -177,3 +177,6 @@ h1 span:last-child{color:var(--or)}
 
 /* the join QR stays on screen during songs; the other overlays appear only on a remote press */
 .mode-playing #corner,.mode-paused #corner{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.rb{transition:transform .18s var(--e),background-color .18s var(--e)}
+.rb.focus{background:#fff;border-color:#fff;transform:scale(1.14)}
+.rb.focus svg{fill:#0B0B0C}
