@@ -28,7 +28,6 @@
     S.mode = m;
     stage.classList.remove('mode-idle', 'mode-card', 'mode-playing', 'mode-paused');
     stage.classList.add('mode-' + m);
-    if (m === 'playing') showHud();
     if (m === 'playing' || m === 'paused') setDock(m === 'paused' ? 'Paused' : 'Playing', true);
   }
   function setPress(on) { S.press = on; stage.classList.toggle('press', on); }
@@ -125,9 +124,7 @@
       if (!S.queued.length) cancelCard(); else setCardRow(S.queued[0]);
     }
     renderLists();
-    showHudIfPlaying();
   }
-  function showHudIfPlaying() { if (S.mode === 'playing' || S.mode === 'paused') showHud(); }
 
   // ---------- between-songs card (fanned stack) ----------
   function makeCard(r) {

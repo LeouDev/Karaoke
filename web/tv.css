@@ -174,3 +174,6 @@ h1 span:last-child{color:var(--or)}
 .idle-hero{background-size:132% auto;background-position:0% 38%}
 .idle-hero::after{background:linear-gradient(90deg,rgba(14,12,11,.95) 0%,rgba(14,12,11,.86) 34%,rgba(14,12,11,.25) 56%,rgba(14,12,11,.1) 80%,rgba(14,12,11,.45) 100%),
   linear-gradient(0deg,rgba(14,12,11,.75) 0%,rgba(14,12,11,0) 30%)}
+
+/* the join QR stays on screen during songs; the other overlays appear only on a remote press */
+.mode-playing #corner,.mode-paused #corner{opacity:1;visibility:visible;transform:none;transition-delay:0s}
