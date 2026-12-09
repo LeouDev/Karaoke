@@ -1,14 +1,14 @@
 /* Karaoke TV page. Data is only ever inserted with textContent. */
 (function () {
   'use strict';
-  var CARD_SECONDS = 6, HUD_MS = 8000, POLL_MS = 10000;
+  var CARD_SECONDS = 6, HUD_MS = 6000, POLL_MS = 10000, COLORS = ['#FF6A00', '#E11D48', '#7C3AED', '#0EA5E9', '#10B981', '#D97706', '#EC4899', '#6366F1'];
   var KEY = { ENTER: 13, LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, BACK: 10009, PLAYPAUSE: 10252, PLAY: 415, PAUSE: 19, FF: 417 };
   var $ = function (id) { return document.getElementById(id); };
   var stage = $('stage');
 
   var S = {
     room: null, queued: [], rows: [], cur: null, mode: 'idle', // idle | card | playing | paused
-    cardRow: null, cardTimer: null, ignore: {}, busy: false, again: false,
+    cardRow: null, cardTimer: null, launching: false, launchT: null, cards: {}, dockT: null, ignore: {}, busy: false, again: false,
     player: null, ready: false, ytState: -2, hudTimer: null, noticeTimer: null, overlay: false, press: false, startCheck: null
   };
 
@@ -29,6 +29,7 @@
     stage.classList.remove('mode-idle', 'mode-card', 'mode-playing', 'mode-paused');
     stage.classList.add('mode-' + m);
     if (m === 'playing') showHud();
+    if (m === 'playing' || m === 'paused') setDock(m === 'paused' ? 'Paused' : 'Playing', true);
   }
   function setPress(on) { S.press = on; stage.classList.toggle('press', on); }
 
@@ -42,28 +43,59 @@
     svg.appendChild(p); clear(target); target.appendChild(svg);
   }
 
-  // ---------- HUD (corner QR + up-next strip) ----------
+  function thumb(r, q) { return 'https://i.ytimg.com/vi/' + encodeURIComponent(r.video_id) + '/' + q + '.jpg'; }
+  function hue(name) { var h = 0, i; for (i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; }
+  function avatar(name) { var a = el('div', 'av', (Array.from(name.trim())[0] || '?').toUpperCase()); a.style.background = hue(name); return a; }
+  function img(cls, src) { var i = el('img', cls); i.alt = ''; i.src = src; return i; }
+
+  // ---------- HUD (corner QR, now-singing card, floating pill bar) ----------
   function showHud() {
     stage.classList.add('hud');
     clearTimeout(S.hudTimer);
     S.hudTimer = setTimeout(function () { stage.classList.remove('hud'); }, HUD_MS);
   }
+  function setDock(text, base) {
+    clearTimeout(S.dockT); $('dockLabel').textContent = text;
+    if (!base) S.dockT = setTimeout(function () { $('dockLabel').textContent = S.mode === 'paused' ? 'Paused' : 'Playing'; }, 1500);
+  }
+  function pop(id, text) {
+    var b = $(id); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); setDock(text);
+  }
+  function fmt(t) { t = Math.max(0, Math.floor(t || 0)); var s = t % 60; return Math.floor(t / 60) + ':' + (s < 10 ? '0' : '') + s; }
+  setInterval(function () {
+    if (S.mode !== 'playing' || !S.player || !S.ready) return;
+    try { var t = fmt(S.player.getCurrentTime()); if ($('elapsed').textContent !== t) $('elapsed').textContent = t; } catch (e) {}
+  }, 1000);
+  function renderNow() {
+    var r = S.cur; if (!r) return;
+    $('nowSinger').textContent = r.singer; $('nowTitle').textContent = r.title; $('elapsed').textContent = '0:00';
+    $('nowBg').src = thumb(r, 'default');
+  }
   function renderLists() {
-    var items = $('stripItems'), strip = $('strip'), next = S.queued.slice(0, 3);
-    clear(items);
-    next.forEach(function (r) {
-      var s = el('span'); s.appendChild(el('b', null, r.singer)); s.appendChild(document.createTextNode(' — ' + r.title)); items.appendChild(s);
+    // singers row: unique singers in queue order, max 8 + "+N"
+    var names = [], seen = {}, row = $('sgRow'), cur = S.cur && S.cur.singer;
+    S.rows.forEach(function (r) { if (!seen[r.singer]) { seen[r.singer] = 1; names.push(r.singer); } });
+    clear(row);
+    names.slice(0, 8).forEach(function (n, i) {
+      var d = el('div', 'sg' + (n === cur ? ' on' : '')); d.style.animationDelay = (i * 50) + 'ms';
+      d.appendChild(avatar(n)); d.appendChild(el('span', 'dot')); d.appendChild(el('div', 'nm', n)); row.appendChild(d);
     });
-    strip.classList.toggle('empty', !next.length);
+    if (names.length > 8) { var m = el('div', 'sg'); m.appendChild(el('div', 'av more', '+' + (names.length - 8))); row.appendChild(m); }
+    $('singers').classList.toggle('empty', !names.length);
+    $('singers').classList.toggle('on-air', !!S.cur);
+    $('sgCount').textContent = S.rows.length ? S.rows.length + (S.rows.length === 1 ? ' song' : ' songs') : '';
 
+    // queue overlay
     var list = $('ovList'); clear(list);
-    var rows = S.rows;
-    rows.forEach(function (r, i) {
-      var li = el('li', r.id === (S.cur && S.cur.id) ? 'now' : '');
-      li.appendChild(el('span', 'n', r.id === (S.cur && S.cur.id) ? 'Now' : String(i + 1)));
-      li.appendChild(el('span', 's', r.singer)); li.appendChild(el('span', 't', r.title)); list.appendChild(li);
+    S.rows.forEach(function (r, i) {
+      var now = !!(S.cur && r.id === S.cur.id), li = el('li', now ? 'now' : ''), tx = el('div', 'tx');
+      li.appendChild(el('span', 'n', now ? 'NOW' : String(i + 1)));
+      li.appendChild(img('th', thumb(r, 'mqdefault')));
+      li.appendChild(avatar(r.singer));
+      tx.appendChild(el('div', 's', r.singer)); tx.appendChild(el('div', 't', r.title)); li.appendChild(tx); list.appendChild(li);
     });
-    $('ovEmpty').style.display = rows.length ? 'none' : 'block';
+    $('ovCount').textContent = S.rows.length ? S.rows.length + (S.rows.length === 1 ? ' song' : ' songs') : '';
+    $('ovEmpty').style.display = S.rows.length ? 'none' : 'block';
   }
 
   // ---------- queue sync ----------
@@ -97,10 +129,39 @@
   }
   function showHudIfPlaying() { if (S.mode === 'playing' || S.mode === 'paused') showHud(); }
 
-  // ---------- between-songs card ----------
-  function setCardRow(r) { S.cardRow = r; $('cardSinger').textContent = r.singer; $('cardTitle').textContent = r.title; }
+  // ---------- between-songs card (fanned stack) ----------
+  function makeCard(r) {
+    var c = el('div', 'scard enter');
+    c.appendChild(img('bg', thumb(r, 'default'))); c.appendChild(el('div', 'tint'));
+    c.appendChild(img('th', thumb(r, 'hqdefault')));
+    var p = el('span', 'pill'); p.appendChild(el('i')); p.appendChild(el('span', 'pt', 'UP NEXT')); c.appendChild(p);
+    c.appendChild(el('div', 'sc-singer', r.singer)); c.appendChild(el('div', 'sc-title', r.title));
+    return c;
+  }
+  function renderStack() {
+    var stack = $('stack'), want = S.queued.slice(0, 3), keep = {}, fresh = [];
+    want.forEach(function (r) { keep[r.id] = 1; });
+    Object.keys(S.cards).forEach(function (id) { // leaving cards slide out to the left
+      if (keep[id]) return;
+      var c = S.cards[id]; delete S.cards[id]; c.className = 'scard out'; setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 600);
+    });
+    want.forEach(function (r, i) {
+      var c = S.cards[r.id];
+      if (!c) { c = S.cards[r.id] = makeCard(r); stack.appendChild(c); fresh.push(c); }
+      c.setAttribute('data-pos', i);
+    });
+    if (fresh.length) void stack.offsetWidth; // commit the .enter state before moving to .pos-N
+    want.forEach(function (r, i) {
+      var c = S.cards[r.id]; c.className = 'scard pos-' + i;
+      c.querySelector('.pt').textContent = i ? 'THEN' : 'UP NEXT';
+    });
+  }
+  function clearStack() { S.cards = {}; clear($('stack')); }
+  function setCardRow(r) { S.cardRow = r; renderStack(); }
   function startCard() {
-    setCardRow(S.queued[0]); setMode('card');
+    setMode('card'); clearStack(); setCardRow(S.queued[0]); runCountdown();
+  }
+  function runCountdown() {
     var left = CARD_SECONDS, bar = $('cardBar'); $('cardCount').textContent = left;
     bar.classList.remove('run'); void bar.offsetWidth; bar.classList.add('run');
     clearInterval(S.cardTimer);
@@ -109,10 +170,24 @@
       if (left <= 0) startNow();
     }, 1000);
   }
-  function cancelCard() { clearInterval(S.cardTimer); S.cardRow = null; setMode('idle'); }
-  function startNow() {
-    var r = S.cardRow; clearInterval(S.cardTimer); S.cardRow = null;
-    if (r) startSong(r); else setMode('idle');
+  function resetLaunch() { clearTimeout(S.launchT); S.launching = false; stage.classList.remove('launch'); }
+  function cancelCard() { clearInterval(S.cardTimer); resetLaunch(); S.cardRow = null; clearStack(); setMode('idle'); }
+  function startNow() { // front card scales up and fades into the video
+    if (S.launching || !S.cardRow) return;
+    clearInterval(S.cardTimer); S.launching = true; stage.classList.add('launch');
+    S.launchT = setTimeout(function () {
+      var r = S.cardRow; resetLaunch(); S.cardRow = null; clearStack();
+      if (r) startSong(r); else setMode('idle');
+    }, 320);
+  }
+  function skipCard() { // front card slides out, the next one rotates to the front
+    var r = S.cardRow; if (!r || S.launching) return;
+    S.ignore[r.id] = true;
+    S.rows = S.rows.filter(function (x) { return x.id !== r.id; });
+    S.queued = S.queued.filter(function (x) { return x.id !== r.id; });
+    KQ.setStatus(r.id, 'skipped').then(refresh, refresh);
+    renderLists();
+    if (S.queued.length) { setCardRow(S.queued[0]); runCountdown(); } else cancelCard();
   }
 
   // ---------- YouTube ----------
@@ -168,7 +243,7 @@
 
   // ---------- song lifecycle ----------
   function startSong(row) {
-    S.cur = row; setMode('playing'); renderLists();
+    S.cur = row; setMode('playing'); renderLists(); renderNow();
     if (row.status !== 'playing') {
       row.status = 'playing';
       KQ.setStatus(row.id, 'playing').catch(function () { notice('Could not update queue'); });
@@ -187,6 +262,14 @@
   // ---------- keys ----------
   function onKey(code) {
     showHud();
+    if (S.mode === 'playing' || S.mode === 'paused') {
+      if (code === KEY.ENTER || code === KEY.PLAYPAUSE) pop('bPlay', S.mode === 'playing' ? 'Paused' : 'Playing');
+      else if (code === KEY.PLAY) pop('bPlay', 'Playing');
+      else if (code === KEY.PAUSE) pop('bPlay', 'Paused');
+      else if (code === KEY.RIGHT || code === KEY.FF) pop('bNext', 'Skipped');
+      else if (code === KEY.LEFT) pop('bPrev', 'Restarted');
+      else if (code === KEY.UP) pop('bList', 'Queue');
+    }
     var P = S.player;
     switch (code) {
       case KEY.ENTER: case KEY.PLAYPAUSE:
@@ -203,7 +286,7 @@
         break;
       case KEY.RIGHT: case KEY.FF:
         if (S.cur) endSong('skipped');
-        else if (S.mode === 'card' && S.cardRow) { var r = S.cardRow; clearInterval(S.cardTimer); S.ignore[r.id] = true; setMode('idle'); KQ.setStatus(r.id, 'skipped').then(refresh, refresh); }
+        else if (S.mode === 'card') skipCard();
         break;
       case KEY.LEFT:
         if (S.cur) { try { P.seekTo(0, true); P.playVideo(); } catch (e) {} if (S.mode === 'paused') setMode('playing'); }

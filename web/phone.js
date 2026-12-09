@@ -5,7 +5,19 @@
   var singer = '';
   var queue = [];
   var added = {};          // videoId -> true for songs added in this visit
-  var unsub = null, toastTimer = 0;
+  var unsub = null, toastTimer = 0, current = 'home', filter = 'all', seen = null;
+  var TABS = { home: 0, queue: 1, me: 3 };
+
+  // ---- no-zoom (iOS ignores user-scalable=no) ----
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
+    document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+  });
+  var lastTouch = 0;
+  document.addEventListener('touchend', function (e) {
+    var now = Date.now();
+    if (now - lastTouch < 300 && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault();
+    lastTouch = now;
+  }, { passive: false });
 
   function show(id) {
     ['scan', 'name', 'main'].forEach(function (s) { $(s).hidden = s !== id; });
@@ -19,12 +31,21 @@
   function toast(msg) {
     var t = $('toast');
     t.textContent = msg;
+    t.classList.remove('show');
+    void t.offsetWidth;
     t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2800);
   }
   function getSinger() {
     try { return (localStorage.getItem('kq-singer') || '').trim(); } catch (e) { return ''; }
+  }
+  function initial(s) { return (Array.from(s)[0] || '?').toUpperCase(); }
+  function stagger(container) {
+    Array.prototype.forEach.call(container.children, function (c, i) { c.style.setProperty('--i', i); });
+    container.classList.remove('go');
+    void container.offsetWidth;
+    container.classList.add('go');
   }
 
   // ---- entry ----
@@ -50,6 +71,7 @@
 
   function askName() {
     $('nameInput').value = singer;
+    $('nameCancel').hidden = !singer;
     show('name');
   }
   $('nameForm').addEventListener('submit', function (e) {
@@ -60,28 +82,81 @@
     try { localStorage.setItem('kq-singer', n); } catch (err) {}
     startMain();
   });
-  $('changeName').addEventListener('click', function (e) { e.preventDefault(); askName(); });
+  $('nameCancel').addEventListener('click', function () { show('main'); });
+  $('changeName').addEventListener('click', askName);
 
   // ---- main ----
   function startMain() {
-    $('who').textContent = singer;
     $('roomCode').textContent = room;
     show('main');
+    renderMe();
+    go(current);
     if (!unsub) {
       unsub = KQ.subscribe(room, refreshQueue);
       refreshQueue();
-    } else renderQueue();
-    renderResultsState();
+    } else renderAll();
   }
-  function tab(which) {
-    var s = which === 'search';
-    $('paneSearch').hidden = !s;
-    $('paneQueue').hidden = s;
-    $('tabSearch').setAttribute('aria-selected', s);
-    $('tabQueue').setAttribute('aria-selected', !s);
+  function go(which, focusSearch) {
+    current = which;
+    ['home', 'search', 'queue', 'me'].forEach(function (v) {
+      $('view' + v.charAt(0).toUpperCase() + v.slice(1)).hidden = v !== which;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-tab') === which);
+    });
+    var pill = $('tabPill');
+    pill.style.opacity = which in TABS ? '1' : '0';
+    if (which in TABS) pill.style.transform = 'translateX(' + TABS[which] * 100 + '%)';
+    var v = $('view' + which.charAt(0).toUpperCase() + which.slice(1));
+    v.scrollTop = 0;
+    stagger(v);
+    seen = null; // re-entering queue view: animate rows as new only on this render
+    renderAll();
+    if (focusSearch) $('q').focus();
   }
-  $('tabSearch').addEventListener('click', function () { tab('search'); });
-  $('tabQueue').addEventListener('click', function () { tab('queue'); });
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+    b.addEventListener('click', function () { go(b.getAttribute('data-tab')); });
+  });
+  $('plusBtn').addEventListener('click', function () { go('search', true); });
+  $('ctaGo').addEventListener('click', function () { go('search', true); });
+  $('avatarBtn').addEventListener('click', function () { go('me'); });
+  $('fAll').addEventListener('click', function () { setFilter('all'); });
+  $('fMine').addEventListener('click', function () { setFilter('mine'); });
+  function setFilter(f) {
+    filter = f; seen = null;
+    $('fAll').setAttribute('aria-pressed', f === 'all');
+    $('fMine').setAttribute('aria-pressed', f === 'mine');
+    renderQueue();
+  }
+
+  function renderMe() {
+    $('avatarBtn').textContent = initial(singer);
+    $('meAvatar').textContent = initial(singer);
+    $('meName').textContent = singer;
+    $('meRoom').textContent = 'Room ' + room;
+  }
+  function renderAll() { renderHome(); renderQueue(); }
+
+  // ---- home ----
+  function renderHome() {
+    var h = new Date().getHours();
+    $('greet').textContent = 'Good ' + (h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening') + ',';
+    $('who').textContent = singer;
+    var now = null, waiting = 0, mine = 0;
+    queue.forEach(function (r) {
+      if (r.status === 'playing' && !now) now = r; else waiting++;
+      if (r.singer === singer) mine++;
+    });
+    $('ctaSub').textContent = 'Room ' + room + ' · ' + waiting + ' in line';
+    $('statQueue').textContent = queue.length;
+    $('statMine').textContent = '★ ' + mine;
+    var th = $('nowThumb');
+    th.hidden = !now;
+    if (now) { th.src = now.thumb || ''; }
+    $('nowTitle').textContent = now ? now.title : 'Nothing playing yet';
+    $('nowSinger').textContent = now ? now.singer : 'Be the first to sing';
+    document.querySelector('.bar-track').style.visibility = now ? '' : 'hidden';
+  }
 
   // ---- search ----
   var results = [];
@@ -95,7 +170,7 @@
     KQ.search(q).then(function (r) {
       results = r || [];
       msg.textContent = results.length ? '' : 'No results. Try different words.';
-      renderResults();
+      renderResults(true);
     }).catch(function (err) {
       results = []; renderResults();
       msg.className = 'msg';
@@ -105,24 +180,25 @@
         : 'Search failed' + (m ? ': ' + m : '.') + ' Try again.';
     });
   });
-  function renderResultsState() { renderResults(); }
-  function renderResults() {
+  function renderResults(animate) {
     var ul = $('results');
     ul.textContent = '';
-    results.forEach(function (r) {
-      var li = el('li', 'card');
+    results.forEach(function (r, i) {
+      var li = el('li', 'item');
+      li.style.setProperty('--i', i);
       var img = el('img');
       img.src = r.thumb || ''; img.alt = ''; img.loading = 'lazy';
       var info = el('div', 'info');
+      info.appendChild(el('div', 'label', r.channel));
       info.appendChild(el('div', 'title', r.title));
-      info.appendChild(el('div', 'sub', r.channel));
-      var b = el('button', 'btn', added[r.videoId] ? 'Queued ✓' : 'Add');
+      var b = el('button', 'add' + (added[r.videoId] ? ' done' : ''), added[r.videoId] ? 'Queued ✓' : 'Add');
       b.type = 'button';
       b.disabled = !!added[r.videoId];
       b.addEventListener('click', function () { add(r, b); });
       li.appendChild(img); li.appendChild(info); li.appendChild(b);
       ul.appendChild(li);
     });
+    if (animate) { ul.classList.remove('go'); void ul.offsetWidth; ul.classList.add('go'); }
   }
   function add(r, b) {
     b.disabled = true; b.textContent = 'Adding…';
@@ -130,8 +206,9 @@
       .then(function (row) {
         added[r.videoId] = true;
         b.textContent = 'Queued ✓';
+        b.classList.add('done');
         return KQ.getQueue(room).then(function (q) {
-          queue = q; renderQueue();
+          queue = q; renderAll();
           var n = 0;
           for (var i = 0; i < q.length; i++) {
             if (q[i].status === 'queued') n++;
@@ -147,44 +224,47 @@
 
   // ---- queue ----
   function refreshQueue() {
-    KQ.getQueue(room).then(function (q) { queue = q || []; renderQueue(); }).catch(function () {});
+    KQ.getQueue(room).then(function (q) { queue = q || []; renderAll(); }).catch(function () {});
   }
   function renderQueue() {
-    var now = null, rest = [];
-    queue.forEach(function (r) { if (r.status === 'playing' && !now) now = r; else rest.push(r); });
-    $('qCount').textContent = queue.length;
-    var nowEl = $('now');
-    nowEl.hidden = !now;
-    if (now) {
-      nowEl.textContent = '';
-      nowEl.appendChild(el('small', '', 'Now singing'));
-      nowEl.appendChild(document.createTextNode(now.singer + ' – ' + now.title));
-    }
-    $('queueEmpty').hidden = queue.length > 0;
+    var n = queue.length;
+    $('qSub').textContent = n + (n === 1 ? ' song' : ' songs');
     var ol = $('queue');
     ol.textContent = '';
-    rest.forEach(function (r, i) {
+    var newSeen = {}, pos = 0, shown = 0;
+    queue.forEach(function (r) {
+      var playing = r.status === 'playing';
+      if (!playing) pos++;
+      newSeen[r.id] = true;
       var mine = r.singer === singer;
-      var li = el('li', 'card' + (mine ? ' mine' : ''));
+      if (filter === 'mine' && !mine) return;
+      shown++;
+      var li = el('li', 'item' + (playing ? ' dark' : '') + (seen && !seen[r.id] ? ' in' : ''));
+      li.appendChild(playing ? el('span', 'now-pill', 'NOW') : el('div', 'num', String(pos)));
       var info = el('div', 'info');
+      info.appendChild(el('div', 'label', r.singer + (mine ? ' · You' : '')));
       info.appendChild(el('div', 'title', r.title));
-      info.appendChild(el('div', 'sub', r.singer + (mine ? ' (you)' : '')));
-      li.appendChild(el('div', 'num', String(i + 1)));
       li.appendChild(info);
-      if (mine) {
-        var b = el('button', 'btn rm', 'Remove');
+      if (mine && !playing) {
+        var b = el('button', 'rm', 'Remove');
         b.type = 'button';
         b.addEventListener('click', function () {
           b.disabled = true;
           KQ.setStatus(r.id, 'removed').then(function () {
             delete added[r.video_id];
-            refreshQueue(); renderResults();
+            li.classList.add('out');
+            setTimeout(refreshQueue, 220);
+            renderResults();
           }).catch(function () { b.disabled = false; toast("Couldn't remove"); });
         });
         li.appendChild(b);
       }
       ol.appendChild(li);
     });
+    seen = newSeen;
+    var empty = $('queueEmpty');
+    empty.hidden = shown > 0;
+    empty.textContent = filter === 'mine' ? "You haven't added a song yet." : 'Nobody in line yet. Add a song!';
   }
 
   init();

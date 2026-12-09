@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Karaoke TV</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="tv.css">
 </head>
 <body>
@@ -11,47 +12,65 @@
   <div id="playerWrap"></div>
 
   <section id="idle" class="layer">
-    <div class="glow"></div>
-    <div class="idle-inner">
-      <h1>Scan to sing</h1>
-      <div class="qr qr-big" id="qrBig"></div>
-      <div class="room-label">Room code</div>
-      <div class="room-code" id="roomBig"></div>
+    <div class="idle-left">
+      <h1><span>Scan</span><span>to sing.</span></h1>
+      <div class="idle-sub">Pick a song on your phone and it plays here.</div>
+      <div class="room-pill"><span class="lbl">Room</span><b id="roomBig"></b></div>
       <div class="phone-url" id="urlBig"></div>
-      <div class="idle-sub">Pick a song on your phone and it plays here</div>
+    </div>
+    <div class="idle-right">
+      <div class="qr qr-big qr-float" id="qrBig"></div>
     </div>
   </section>
 
   <section id="card" class="layer">
-    <div class="glow"></div>
-    <div class="card-inner">
-      <div class="card-kicker">Up next</div>
-      <div class="card-singer" id="cardSinger"></div>
-      <div class="card-title" id="cardTitle"></div>
-      <div class="card-count"><span id="cardCount">6</span></div>
+    <div id="stack"></div>
+    <div id="cardUi">
+      <div class="count-badge"><span id="cardCount">6</span></div>
       <div class="card-bar"><i id="cardBar"></i></div>
-      <div class="card-hint">Press OK to start now</div>
     </div>
+    <div class="card-hint">Press OK to start now</div>
   </section>
 
-  <div id="corner">
-    <div class="qr qr-small" id="qrSmall"></div>
-    <div class="corner-text"><span>Join</span><b id="roomSmall"></b></div>
+  <div id="singers" class="empty">
+    <div class="sg-head"><span class="pill live" id="liveTag"><i></i>LIVE</span><b>Tonight’s singers</b><span class="sg-count" id="sgCount"></span></div>
+    <div class="sg-row" id="sgRow"></div>
   </div>
 
-  <div id="strip"><span class="strip-label">Up next</span><span id="stripItems"></span></div>
+  <div id="corner" class="glass">
+    <div class="qr qr-small" id="qrSmall"></div>
+    <div class="corner-text"><span>Join room</span><b id="roomSmall"></b></div>
+  </div>
 
-  <div id="paused">Paused</div>
-  <div id="press">Press OK to start</div>
+  <div id="nowbar" class="glass dark">
+    <img id="nowBg" alt="">
+    <div class="now-in">
+      <div class="now-pills">
+        <span class="pill"><i></i>NOW SINGING</span>
+        <span class="pill time"><svg viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M12 7v5.5l3.5 2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg><span id="elapsed">0:00</span></span>
+      </div>
+      <div class="now-singer" id="nowSinger"></div>
+      <div class="now-title" id="nowTitle"></div>
+    </div>
+  </div>
+
+  <div id="dock" class="glass dark">
+    <div class="rb" id="bPrev"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg></div>
+    <div class="rb" id="bPlay"><svg class="ic-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="ic-pause" viewBox="0 0 24 24"><path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/></svg></div>
+    <div class="rb" id="bNext"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5v14l10.5-7z"/></svg></div>
+    <div class="rb" id="bList"><svg viewBox="0 0 24 24"><path d="M4 6h16v2.4H4zM4 10.8h16v2.4H4zM4 15.6h10v2.4H4z"/></svg></div>
+    <div class="active-pill" id="dockLabel">Playing</div>
+  </div>
+
+  <div id="paused" class="glass dark"><svg viewBox="0 0 24 24" width="56" height="56"><path fill="#fff" d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/></svg>Paused</div>
+  <div id="press" class="pill big"><i></i>Press OK to start</div>
   <div id="notice"></div>
 
-  <section id="overlay">
-    <div class="ov-panel">
-      <h2>Queue</h2>
-      <ol id="ovList"></ol>
-      <div class="ov-empty" id="ovEmpty">Nothing queued yet</div>
-      <div class="ov-hint">Down to close</div>
-    </div>
+  <section id="overlay" class="glass dark">
+    <div class="ov-head"><h2>Queue</h2><span class="ov-count" id="ovCount"></span></div>
+    <ol id="ovList"></ol>
+    <div class="ov-empty" id="ovEmpty">Nothing queued yet</div>
+    <div class="ov-hint">Down to close</div>
   </section>
 
   <div id="fatal"></div>
