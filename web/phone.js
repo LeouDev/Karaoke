@@ -140,15 +140,18 @@
   }
   function renderAll() { renderHome(); renderQueue(); }
 
-  // ---- home photos: sent by the TV in this room; the built-in photo stays until all of them arrive ----
+  // ---- home photos: sent by the TV in this room and kept on this phone, so they also show while the TV is off ----
   function askPhotos() {
-    var got = [], done = false;
+    var got = [], done = false, saved = null;
+    try { saved = JSON.parse(localStorage.getItem('kq-photos')); } catch (e) {}
+    if (saved) showPhotos(saved);
     var send = KQ.link(room, function (m) {
       if (done || !m || !/^data:image\/jpeg;base64,/.test(m.photo) || !(m.of >= 1 && m.of <= 12) || !(m.i >= 0 && m.i < m.of)) return;
       got[m.i] = m.photo;
       if (Object.keys(got).length < m.of) return;
       done = true;
-      showPhotos(got);
+      try { localStorage.setItem('kq-photos', JSON.stringify(got)); } catch (e) {} // storage full or blocked: ask again next time
+      if (!saved) showPhotos(got); // a newer set shows on the next open
     }, function () { if (!done) send({ wantPhotos: true }); });
   }
   function showPhotos(urls) {
