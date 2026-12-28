@@ -1,7 +1,7 @@
 # Karaoke — visual design (v2). Owned by the lead; binding for the redesign.
 
-One brand, two moods: the **phone** is a bright, clean, Swiss-style app; the **TV** is a warm,
-dark stage. Both share the font, the orange, the pill shapes and the motion language.
+One brand, two moods: the **phone** is a black and white Apple Music style app; the **TV** is a warm,
+dark stage. The tokens below are the TV's; the phone keeps its own in `web/phone.css`.
 
 ## Shared tokens
 
@@ -18,7 +18,7 @@ dark stage. Both share the font, the orange, the pill shapes and the motion lang
 | Durations | taps 120 ms, entrances 420 ms, stagger 50 ms per item, screen changes 320 ms |
 | Reduced motion | `@media (prefers-reduced-motion: reduce)` → no movement, only short opacity fades |
 
-Animate only `transform` and `opacity`. No `backdrop-filter`, no animated `filter`, no animated
+Animate only `transform` and `opacity`. No `backdrop-filter` on the TV, no animated `filter`, no animated
 box-shadow (the TV GPU is weak; the phone must stay smooth on old Androids).
 
 ## Phone (Apple Music style, black and white glass)
