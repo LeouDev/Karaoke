@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,7 +21,7 @@
 <main id="app">
   <section id="scan" class="screen" hidden>
     <div class="dot-mark" aria-hidden="true"></div>
-    <h1 class="display">Scan the<br>TV code.</h1>
+    <h1 class="large-title">Scan the<br>TV code.</h1>
     <p class="muted">Point your camera at the QR code on the screen, or type the 6-character room code.</p>
     <form id="codeForm" class="field-row">
       <input id="codeInput" maxlength="6" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABC123" aria-label="Room code">
@@ -30,7 +32,7 @@
 
   <section id="name" class="screen" hidden>
     <div class="dot-mark" aria-hidden="true"></div>
-    <h1 class="display">Who's<br>singing?</h1>
+    <h1 class="large-title">Who's<br>singing?</h1>
     <p class="muted">Your name shows on the TV next to your songs.</p>
     <form id="nameForm" class="field-row">
       <input id="nameInput" maxlength="30" autocomplete="nickname" placeholder="Your name" aria-label="Singer name">
@@ -41,65 +43,45 @@
 
   <section id="main" hidden>
     <section id="viewHome" class="view">
+      <div class="topline">
+        <h1 class="large-title">Home</h1>
+        <button id="avatarBtn" class="avatar" type="button" aria-label="Me"></button>
+      </div>
       <div class="hero-banner">
-        <div class="topline">
-          <span class="chip-static">Room <b id="roomCode"></b></span>
-          <button id="avatarBtn" class="avatar" type="button" aria-label="Me"></button>
-        </div>
-        <h1 class="display greet"><span id="greet"></span><br><span id="who"></span></h1>
+        <span class="glass chip-static">Room <b id="roomCode"></b></span>
+        <p class="greet"><span id="greet"></span><br><span id="who"></span></p>
       </div>
-      <div id="nowCard" class="card dark now-card">
-        <span class="label">Now singing</span>
-        <div class="now-body">
-          <img id="nowThumb" alt="" hidden>
-          <div class="info">
-            <div id="nowTitle" class="title"></div>
-            <div id="nowSinger" class="sub"></div>
-          </div>
-        </div>
-        <div class="bar-track" aria-hidden="true"><i></i></div>
-      </div>
-      <div class="card cta">
-        <div>
-          <div class="cta-title">Find a song</div>
-          <div id="ctaSub" class="cta-sub"></div>
-        </div>
-        <button id="ctaGo" class="round-btn" type="button" aria-label="Find a song">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </button>
-      </div>
-      <div class="stats">
-        <div class="card light stat"><b id="statQueue">0</b><span>songs in queue</span></div>
-        <div class="card dark stat"><b id="statMine">★ 0</b><span>your songs</span></div>
-      </div>
+      <button id="shelfHead" class="shelf-head" type="button">Up Next <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <ul id="shelf" class="shelf"></ul>
+      <p id="shelfEmpty" class="muted">No songs yet. Tap search to add the first one.</p>
     </section>
 
     <section id="viewSearch" class="view" hidden>
-      <h1 class="display title-lg">Find a<br>song</h1>
-      <form id="searchForm" class="search">
-        <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Song or artist" aria-label="Search songs">
-        <button class="round-btn sm" type="submit" aria-label="Search">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-        </button>
+      <h1 class="large-title">Search</h1>
+      <form id="searchForm" class="search glass" role="search">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="q" type="search" enterkeyhint="search" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Songs, Artists" aria-label="Search songs">
+        <button id="qClear" class="clear" type="button" aria-label="Clear search" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
       </form>
       <p id="searchMsg" class="msg" role="status"></p>
-      <ul id="results" class="list"></ul>
+      <ul id="suggest" class="list" aria-label="Suggestions"></ul>
+      <ul id="results" class="list" aria-label="Results"></ul>
     </section>
 
     <section id="viewQueue" class="view" hidden>
-      <h1 class="display title-lg">Up next</h1>
+      <h1 class="large-title">Queue</h1>
       <p id="qSub" class="muted sub-lg"></p>
-      <div class="chips" role="tablist">
-        <button id="fAll" class="chip" type="button" aria-pressed="true">All</button>
-        <button id="fMine" class="chip" type="button" aria-pressed="false">Mine</button>
+      <div class="segment glass">
+        <button id="fAll" type="button" aria-pressed="true">All</button>
+        <button id="fMine" type="button" aria-pressed="false">Mine</button>
       </div>
       <p id="queueEmpty" class="muted empty"></p>
       <ol id="queue" class="list"></ol>
     </section>
 
     <section id="viewMe" class="view" hidden>
-      <h1 class="display title-lg">Me</h1>
-      <div class="card light me-card">
+      <h1 class="large-title">Me</h1>
+      <div class="me-card">
         <div id="meAvatar" class="avatar big"></div>
         <div class="info">
           <div id="meName" class="title"></div>
@@ -109,24 +91,23 @@
       <button id="changeName" class="pill-btn wide" type="button">Change name</button>
     </section>
 
-    <nav id="tabbar" class="tabbar" aria-label="Main">
-      <i id="tabPill" class="tab-pill" aria-hidden="true"></i>
-      <button class="tab" type="button" data-tab="home">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>
-        <span>Home</span>
+    <div class="dock">
+      <button id="mini" class="mini glass" type="button" aria-label="Open the queue">
+        <img id="nowThumb" alt="">
+        <span class="info">
+          <span id="nowTitle" class="title"></span>
+          <span id="nowSinger" class="sub"></span>
+        </span>
+        <i id="nowEq" class="eq" aria-hidden="true"><b></b><b></b><b></b></i>
       </button>
-      <button class="tab" type="button" data-tab="queue">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
-        <span>Queue</span>
-      </button>
-      <div class="tab-mid"><button id="plusBtn" class="plus" type="button" aria-label="Find a song">
-        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-      </button></div>
-      <button class="tab" type="button" data-tab="me">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg>
-        <span>Me</span>
-      </button>
-    </nav>
+      <nav id="tabbar" class="tabbar glass" aria-label="Main">
+        <i id="tabPill" class="tab-pill" aria-hidden="true"></i>
+        <button class="tab" type="button" data-tab="home"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+        <button class="tab" type="button" data-tab="queue"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Queue</span></button>
+        <button class="tab" type="button" data-tab="me"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg><span>Me</span></button>
+      </nav>
+      <button id="searchBtn" class="search-btn glass" type="button" aria-label="Search"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    </div>
   </section>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>

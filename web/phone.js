@@ -6,7 +6,7 @@
   var queue = [];
   var added = {};          // videoId -> true for songs added in this visit
   var unsub = null, toastTimer = 0, current = 'home', filter = 'all', seen = null;
-  var TABS = { home: 0, queue: 1, me: 3 };
+  var TABS = { home: 0, queue: 1, me: 2 };
 
   // ---- no-zoom (iOS ignores user-scalable=no) ----
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
@@ -104,6 +104,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
       b.classList.toggle('on', b.getAttribute('data-tab') === which);
     });
+    $('searchBtn').classList.toggle('on', which === 'search');
     var pill = $('tabPill');
     pill.style.opacity = which in TABS ? '1' : '0';
     if (which in TABS) pill.style.transform = 'translateX(' + TABS[which] * 100 + '%)';
@@ -117,8 +118,9 @@
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
     b.addEventListener('click', function () { go(b.getAttribute('data-tab')); });
   });
-  $('plusBtn').addEventListener('click', function () { go('search', true); });
-  $('ctaGo').addEventListener('click', function () { go('search', true); });
+  $('searchBtn').addEventListener('click', function () { go('search', true); });
+  $('mini').addEventListener('click', function () { go('queue'); });
+  $('shelfHead').addEventListener('click', function () { go('queue'); });
   $('avatarBtn').addEventListener('click', function () { go('me'); });
   $('fAll').addEventListener('click', function () { setFilter('all'); });
   $('fMine').addEventListener('click', function () { setFilter('mine'); });
@@ -142,71 +144,135 @@
     var h = new Date().getHours();
     $('greet').textContent = 'Good ' + (h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening') + ',';
     $('who').textContent = singer;
-    var now = null, waiting = 0, mine = 0;
-    queue.forEach(function (r) {
-      if (r.status === 'playing' && !now) now = r; else waiting++;
-      if (r.singer === singer) mine++;
+    var now = queue.filter(function (r) { return r.status === 'playing'; })[0];
+    var next = queue.filter(function (r) { return r.status !== 'playing'; });
+    $('nowThumb').hidden = !now;
+    if (now) $('nowThumb').src = now.thumb || '';
+    $('nowTitle').textContent = now ? now.title : 'Not Playing';
+    $('nowSinger').textContent = now ? now.singer : next.length + ' in line';
+    $('nowEq').hidden = !now;
+    $('shelfEmpty').hidden = next.length > 0;
+    var ul = $('shelf');
+    ul.textContent = '';
+    next.slice(0, 10).forEach(function (r) {
+      var li = el('li');
+      li.appendChild(art(r.thumb));
+      li.appendChild(el('div', 'title', r.title));
+      li.appendChild(el('div', 'sub', r.singer));
+      ul.appendChild(li);
     });
-    $('ctaSub').textContent = 'Room ' + room + ' · ' + waiting + ' in line';
-    $('statQueue').textContent = queue.length;
-    $('statMine').textContent = '★ ' + mine;
-    var th = $('nowThumb');
-    th.hidden = !now;
-    if (now) { th.src = now.thumb || ''; }
-    $('nowTitle').textContent = now ? now.title : 'Nothing playing yet';
-    $('nowSinger').textContent = now ? now.singer : 'Be the first to sing';
-    document.querySelector('.bar-track').style.visibility = now ? '' : 'hidden';
+  }
+  function art(src) {
+    var img = el('img', 'art');
+    img.alt = ''; img.loading = 'lazy';
+    if (src) img.src = src;
+    return img;
   }
 
   // ---- search ----
-  var results = [];
-  $('searchForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var q = $('q').value.trim();
-    var msg = $('searchMsg');
+  var results = [], typing = 0, seq = 0; // seq: a reply only counts if nothing was typed or searched since
+  $('q').addEventListener('input', function () {
+    var q = $('q').value.trim(), mine = ++seq;
+    clearTimeout(typing);
+    $('qClear').hidden = !$('q').value;
+    results = []; renderResults();
+    $('searchMsg').textContent = '';
+    if (q.length < 2) return renderSuggest('', []);
+    typing = setTimeout(function () {
+      suggest(q).catch(function () { return []; }).then(function (list) {
+        if (mine === seq) renderSuggest(q, list);
+      });
+    }, 250);
+  });
+  $('qClear').addEventListener('click', function () {
+    $('q').value = '';
+    $('q').dispatchEvent(new Event('input'));
+    $('q').focus();
+  });
+  // Apple's public song search: free, no key, so typing never spends the YouTube quota.
+  // Do not add media=music: on iPhones Apple then redirects to the Music app and the request fails.
+  function suggest(q) {
+    return fetch('https://itunes.apple.com/search?entity=song&limit=15&country=PH&term=' + encodeURIComponent(q))
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        var had = {};
+        return d.results.filter(function (r) {
+          var k = (r.trackName + '|' + r.artistName).toLowerCase();
+          return r.trackName && !had[k] && (had[k] = true);
+        }).slice(0, 8);
+      });
+  }
+  function renderSuggest(q, list) {
+    var ul = $('suggest');
+    ul.textContent = '';
+    if (!q) return;
+    var row = function (img, title, sub, term) {
+      var li = el('li'), b = el('button', 'item'), info = el('div', 'info');
+      b.type = 'button';
+      info.appendChild(el('div', 'title', title));
+      if (sub) info.appendChild(el('div', 'sub', sub));
+      b.appendChild(img); b.appendChild(info);
+      b.addEventListener('click', function () { $('q').value = term; search(); });
+      li.appendChild(b); ul.appendChild(li);
+    };
+    row(el('span', 'art glyph'), 'Search “' + q + '”', '', q);
+    list.forEach(function (r) {
+      row(art(r.artworkUrl100), r.trackName, 'Song · ' + r.artistName, (r.trackName + ' ' + r.artistName).slice(0, 80));
+    });
+  }
+  $('searchForm').addEventListener('submit', function (e) { e.preventDefault(); search(); });
+  function search() {
+    var q = $('q').value.trim(), msg = $('searchMsg'), mine = ++seq;
+    clearTimeout(typing);
     if (q.length < 2) { msg.className = 'msg'; msg.textContent = 'Type at least 2 characters.'; return; }
     $('q').blur();
+    $('qClear').hidden = false;
+    renderSuggest('', []);
+    results = []; renderResults();
     msg.className = 'msg note'; msg.textContent = 'Searching…';
     KQ.search(q).then(function (r) {
+      if (mine !== seq) return;
       results = r || [];
       msg.textContent = results.length ? '' : 'No results. Try different words.';
       renderResults(true);
     }).catch(function (err) {
-      results = []; renderResults();
+      if (mine !== seq) return;
       msg.className = 'msg';
       var m = (err && err.message) || '';
       msg.textContent = /503/.test(m)
         ? 'Search is not set up yet (503). Ask the host to add the YouTube API key.'
         : 'Search failed' + (m ? ': ' + m : '.') + ' Try again.';
     });
-  });
+  }
+  function setAdd(b, r, state) { // state: '' | 'busy' | 'done'
+    b.className = 'add ' + state;
+    b.disabled = !!state;
+    b.setAttribute('aria-label', (state === 'done' ? 'Queued: ' : state ? 'Adding ' : 'Add ') + r.title);
+  }
   function renderResults(animate) {
     var ul = $('results');
     ul.textContent = '';
     results.forEach(function (r, i) {
       var li = el('li', 'item');
       li.style.setProperty('--i', i);
-      var img = el('img');
-      img.src = r.thumb || ''; img.alt = ''; img.loading = 'lazy';
       var info = el('div', 'info');
-      info.appendChild(el('div', 'label', r.channel));
       info.appendChild(el('div', 'title', r.title));
-      var b = el('button', 'add' + (added[r.videoId] ? ' done' : ''), added[r.videoId] ? 'Queued ✓' : 'Add');
+      info.appendChild(el('div', 'sub', r.channel));
+      var b = el('button');
       b.type = 'button';
-      b.disabled = !!added[r.videoId];
+      setAdd(b, r, added[r.videoId] ? 'done' : '');
       b.addEventListener('click', function () { add(r, b); });
-      li.appendChild(img); li.appendChild(info); li.appendChild(b);
+      li.appendChild(art(r.thumb)); li.appendChild(info); li.appendChild(b);
       ul.appendChild(li);
     });
     if (animate) { ul.classList.remove('go'); void ul.offsetWidth; ul.classList.add('go'); }
   }
   function add(r, b) {
-    b.disabled = true; b.textContent = 'Adding…';
+    setAdd(b, r, 'busy');
     KQ.addSong(room, { videoId: r.videoId, title: r.title, channel: r.channel, thumb: r.thumb, singer: singer })
       .then(function (row) {
         added[r.videoId] = true;
-        b.textContent = 'Queued ✓';
-        b.classList.add('done');
+        setAdd(b, r, 'done');
         return KQ.getQueue(room).then(function (q) {
           queue = q; renderAll();
           var n = 0;
@@ -217,7 +283,7 @@
           toast(n <= 1 ? "You're up next!" : "Added! You're #" + n + ' in line');
         });
       }).catch(function (err) {
-        b.disabled = false; b.textContent = 'Add';
+        setAdd(b, r, '');
         toast("Couldn't add: " + ((err && err.message) || 'error'));
       });
   }
@@ -239,14 +305,15 @@
       var mine = r.singer === singer;
       if (filter === 'mine' && !mine) return;
       shown++;
-      var li = el('li', 'item' + (playing ? ' dark' : '') + (seen && !seen[r.id] ? ' in' : ''));
-      li.appendChild(playing ? el('span', 'now-pill', 'NOW') : el('div', 'num', String(pos)));
+      var li = el('li', 'item' + (playing ? ' playing' : '') + (seen && !seen[r.id] ? ' in' : ''));
+      li.appendChild(art(r.thumb));
       var info = el('div', 'info');
-      info.appendChild(el('div', 'label', r.singer + (mine ? ' · You' : '')));
       info.appendChild(el('div', 'title', r.title));
+      info.appendChild(el('div', 'sub', (playing ? 'Now singing · ' : pos + ' · ') + r.singer + (mine ? ' (you)' : '')));
       li.appendChild(info);
       if (mine && !playing) {
-        var b = el('button', 'rm', 'Remove');
+        var b = el('button', 'rm');
+        b.setAttribute('aria-label', 'Remove ' + r.title);
         b.type = 'button';
         b.addEventListener('click', function () {
           b.disabled = true;

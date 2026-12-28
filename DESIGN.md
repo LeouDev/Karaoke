@@ -21,27 +21,15 @@ dark stage. Both share the font, the orange, the pill shapes and the motion lang
 Animate only `transform` and `opacity`. No `backdrop-filter`, no animated `filter`, no animated
 box-shadow (the TV GPU is weak; the phone must stay smooth on old Androids).
 
-## Phone (reference 1: light, black + orange, big grotesk headline)
+## Phone (Apple Music style, black and white glass)
 
-- Background `#FFFFFF`; light cards `#F4F4F5`; dark cards `#0B0B0C` with white text and orange numbers;
-  muted text `#8A8A8F`; hairline `#ECECEE`.
-- **Home** = big 3-line greeting headline "Good evening,\nLeo" (time-of-day greeting, singer's name; ~56px),
-  round avatar (orange circle with the singer's initial) top-right.
-  Below: "Now singing" **black card** (thumbnail, singer, title, thin orange progress-style bar);
-  a big **orange CTA card** "Find a song" + subtitle "Room ABC123 · N in line" with a black circular → button
-  (opens search); a row of two stat tiles: light tile "N songs in queue", black tile "★ N your songs" in orange.
-- **Search** = large title "Find a song", rounded search field, results as light cards like the
-  "My Trips" list: small orange label (channel), bold title, thumbnail on the left, black pill "Add" on the right
-  → becomes orange "Queued ✓" with a spring pop.
-- **Queue** = large title "Up next", subtitle "N songs", pill filter chips `All` / `Mine` (active chip black with
-  white text, inactive light grey), list cards numbered; the playing one is a black card with an orange "NOW" pill;
-  your own songs get a small orange "You" label and a Remove action.
-- **Bottom bar** = white floating bar with hairline/soft shadow, items: Home, Queue, centre black circular **+**
-  (goes to Search and focuses the field), Me (change name). Active item is an orange pill/tint, like the
-  reference's "Profile" tab.
-- Motion: screen content slides up 16px + fades in with a 50 ms stagger; buttons scale to 0.96 on press;
-  added-song toast slides up from the bottom bar with the spring curve; queue rows animate in/out
-  (fade + 8px slide) when the live queue changes; the active tab pill slides between tabs (transform).
+- Black, white and greys only; light or dark follows the phone. Orange stays on the TV. Song artwork keeps its colours.
+- System font (SF on iPhone), Inter Tight as fallback. Large 34px titles, hairline rows, 52px square artwork.
+- Glass (`.glass` in `phone.css`): blurred backdrop, bright rim, soft shadow. Used on the search field, segment
+  control, mini player, tab bar and round search button; solid when the phone asks for reduced transparency.
+- Floating dock: mini player (now singing, opens the queue), tab pill (Home, Queue, Me), separate search button.
+- Search: suggestions while typing come from Apple's public song search (free); YouTube is only called when a
+  suggestion or the Search key is tapped, so typing does not spend the YouTube quota.
 
 ## TV (reference 2: warm dark stage, glass cards, fanned card stack, floating pill bar)
 
