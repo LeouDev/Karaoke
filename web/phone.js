@@ -93,7 +93,7 @@
     go(current);
     if (!unsub) {
       unsub = KQ.subscribe(room, refreshQueue);
-      askPhotos();
+      showPhotos();
       refreshQueue();
     } else renderAll();
   }
@@ -140,21 +140,9 @@
   }
   function renderAll() { renderHome(); renderQueue(); }
 
-  // ---- home photos: sent by the TV in this room and kept on this phone, so they also show while the TV is off ----
-  function askPhotos() {
-    var got = [], done = false, saved = null;
-    try { saved = JSON.parse(localStorage.getItem('kq-photos')); } catch (e) {}
-    if (saved) showPhotos(saved);
-    var send = KQ.link(room, function (m) {
-      if (done || !m || !/^data:image\/jpeg;base64,/.test(m.photo) || !(m.of >= 1 && m.of <= 12) || !(m.i >= 0 && m.i < m.of)) return;
-      got[m.i] = m.photo;
-      if (Object.keys(got).length < m.of) return;
-      done = true;
-      try { localStorage.setItem('kq-photos', JSON.stringify(got)); } catch (e) {} // storage full or blocked: ask again next time
-      if (!saved) showPhotos(got); // a newer set shows on the next open
-    }, function () { if (!done) send({ wantPhotos: true }); });
-  }
-  function showPhotos(urls) {
+  // ---- home photos; the built-in photo shows while they load ----
+  function showPhotos() {
+    var urls = [1, 2, 3, 4, 5].map(function (n) { return 'img/carousel/' + n + '.jpg'; });
     var box = $('photos'), dots = $('dots'), timer = 0;
     urls.forEach(function (u) {
       var img = el('img');
