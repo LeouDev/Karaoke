@@ -13,6 +13,8 @@
 <body>
 <div id="msg">Connecting&hellip;</div>
 <iframe id="tv" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+<!-- optional and not in git: window.KQ_PHOTOS = [jpeg data URLs] for the idle carousel -->
+<script src="photos.js"></script>
 <script>
 var TV_URL = 'https://karaoke-omega-liard.vercel.app/tv.html'; // set by the lead before packaging
 
@@ -36,7 +38,9 @@ function load() {
   }, 15000);
   frame.src = TV_URL;
 }
-frame.addEventListener('load', function () { loaded = true; clearTimeout(loadTimer); msg.style.display = 'none'; focusFrame(); });
+frame.addEventListener('load', function () { loaded = true; clearTimeout(loadTimer); msg.style.display = 'none'; focusFrame();
+  if (window.KQ_PHOTOS) frame.contentWindow.postMessage({ kqPhotos: window.KQ_PHOTOS }, new URL(TV_URL).origin);
+});
 
 function focusFrame() { try { frame.focus(); frame.contentWindow.focus(); } catch (e) {} }
 window.addEventListener('focus', focusFrame);

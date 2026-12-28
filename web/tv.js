@@ -331,7 +331,30 @@
   window.addEventListener('message', function (e) { // keys forwarded by the Tizen shell
     var d = e.data;
     if (d && typeof d === 'object' && typeof d.kqKey === 'number' && isFinite(d.kqKey)) onKey(d.kqKey);
+    if (d && e.source === window.parent && Array.isArray(d.kqPhotos)) startCarousel(d.kqPhotos);
   });
+
+  // Idle photos live inside the TV app package, not on this public site. Without them the single hero stays.
+  function startCarousel(urls) {
+    urls = urls.filter(function (u) { return /^data:image\/jpeg;base64,/.test(u); });
+    if (!urls.length || S.slides) return;
+    var hero = document.querySelector('.idle-hero'), dots = $('dots'), at = 0;
+    S.slides = urls.map(function (u) {
+      dots.appendChild(document.createElement('i'));
+      var img = document.createElement('img');
+      img.alt = ''; img.src = u;
+      return hero.appendChild(img);
+    });
+    function show(n) {
+      S.slides.forEach(function (img, i) {
+        img.className = i === n ? 'on' : i === at && n !== at ? 'out' : '';
+        dots.children[i].className = i === n ? 'on' : '';
+      });
+      at = n;
+    }
+    show(0);
+    if (urls.length > 1) setInterval(function () { if (S.mode === 'idle') show((at + 1) % urls.length); }, 8000);
+  }
 
   // ---------- boot ----------
   function setupRoom() {
