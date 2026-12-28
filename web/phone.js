@@ -93,6 +93,7 @@
     go(current);
     if (!unsub) {
       unsub = KQ.subscribe(room, refreshQueue);
+      askPhotos();
       refreshQueue();
     } else renderAll();
   }
@@ -138,6 +139,38 @@
     $('meRoom').textContent = 'Room ' + room;
   }
   function renderAll() { renderHome(); renderQueue(); }
+
+  // ---- home photos: sent by the TV in this room; the built-in photo stays until all of them arrive ----
+  function askPhotos() {
+    var got = [], done = false;
+    var send = KQ.link(room, function (m) {
+      if (done || !m || !/^data:image\/jpeg;base64,/.test(m.photo) || !(m.of >= 1 && m.of <= 12) || !(m.i >= 0 && m.i < m.of)) return;
+      got[m.i] = m.photo;
+      if (Object.keys(got).length < m.of) return;
+      done = true;
+      showPhotos(got);
+    }, function () { if (!done) send({ wantPhotos: true }); });
+  }
+  function showPhotos(urls) {
+    var box = $('photos'), dots = $('dots'), timer = 0;
+    urls.forEach(function (u) {
+      var img = el('img');
+      img.alt = ''; img.src = u;
+      box.appendChild(img);
+      dots.appendChild(el('i'));
+    });
+    var at = function () { return Math.round(box.scrollLeft / (box.clientWidth || 1)); };
+    var paint = function () {
+      Array.prototype.forEach.call(dots.children, function (d, i) { d.className = i === at() ? 'on' : ''; });
+      clearTimeout(timer); // a swipe restarts the wait
+      timer = setTimeout(function () {
+        if (!matchMedia('(prefers-reduced-motion:reduce)').matches) box.scrollTo({ left: (at() + 1) % urls.length * box.clientWidth, behavior: 'smooth' });
+        paint();
+      }, 6000);
+    };
+    box.addEventListener('scroll', paint, { passive: true });
+    paint();
+  }
 
   // ---- home ----
   function renderHome() {

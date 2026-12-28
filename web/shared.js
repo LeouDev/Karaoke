@@ -93,6 +93,12 @@
         .subscribe();
       return function () { sb.removeChannel(ch); };
     };
+    KQ.link = function (code, onMessage, onReady) {
+      var ch = sb.channel('kq-link-' + code)
+        .on('broadcast', { event: 'm' }, function (e) { onMessage(e.payload); })
+        .subscribe(function (s) { if (s === 'SUBSCRIBED' && onReady) onReady(); });
+      return function (data) { ch.send({ type: 'broadcast', event: 'm', payload: data }); };
+    };
     KQ.setStatus = function (id, status) {
       if (STATUSES.indexOf(status) < 0) return fail('Invalid status');
       return sb.from('queue').update({ status: status }).eq('id', id).then(function (r) { unwrap(r); });
@@ -162,6 +168,12 @@
       var l = { room: code, fn: onChange };
       listeners.push(l);
       return function () { var i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1); };
+    };
+    KQ.link = function (code, onMessage, onReady) {
+      var ch = new BroadcastChannel('kq-link-' + code);
+      ch.onmessage = function (e) { onMessage(e.data); };
+      if (onReady) setTimeout(onReady, 0);
+      return function (data) { ch.postMessage(data); };
     };
     KQ.setStatus = function (id, status) {
       if (STATUSES.indexOf(status) < 0) return fail('Invalid status');

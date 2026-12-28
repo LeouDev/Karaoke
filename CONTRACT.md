@@ -50,6 +50,7 @@ All async functions return Promises and reject with an Error on failure.
 | `KQ.addSong(code, {videoId,title,channel,thumb,singer})` → `row` | Appends to the queue |
 | `KQ.getQueue(code)` → `row[]` | Rows with status `queued` or `playing`, oldest first |
 | `KQ.subscribe(code, onChange)` → `unsubscribe()` | `onChange()` (no args) whenever that room's queue changes; callers re-fetch with getQueue |
+| `KQ.link(code, onMessage, onReady)` → `send(data)` | live messages between the TV and phones in a room, never stored. Phone sends `{wantPhotos:true}`; TV answers `{photo, i, of}` (JPEG data URLs, under 256 KB each) |
 | `KQ.setStatus(id, status)` | status ∈ `queued` `playing` `done` `skipped` `removed` |
 | `KQ.phoneUrl(code)` → string | `location.origin + '/?room=' + code` |
 

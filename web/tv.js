@@ -354,6 +354,27 @@
     }
     show(0);
     if (urls.length > 1) setInterval(function () { if (S.mode === 'idle') show((at + 1) % urls.length); }, 8000);
+    sharePhotos();
+  }
+  // Phones in the room ask for the photos; they get small copies directly, nothing is stored online.
+  function sharePhotos() {
+    if (!S.slides || !S.link) return;
+    if (S.sharing) { S.shareAgain = true; return; } // someone joined midway: send the set once more after this
+    S.sharing = true;
+    var i = 0;
+    (function next() {
+      if (i === S.slides.length) {
+        S.sharing = false;
+        if (S.shareAgain) { S.shareAgain = false; sharePhotos(); }
+        return;
+      }
+      var img = S.slides[i], c = document.createElement('canvas');
+      (img.complete ? Promise.resolve() : new Promise(function (ok, no) { img.onload = ok; img.onerror = no; })).then(function () {
+        c.width = 1280; c.height = 720; // about 100 KB each; one room message can carry 256 KB
+        c.getContext('2d').drawImage(img, 0, 0, 1280, 720);
+        S.link({ photo: c.toDataURL('image/jpeg', .7), i: i, of: S.slides.length });
+      }).catch(function () {}).then(function () { i++; setTimeout(next, 250); });
+    })();
   }
 
   // ---------- boot ----------
@@ -370,6 +391,7 @@
       $('roomBig').textContent = code; $('roomSmall').textContent = code; $('urlBig').textContent = url;
       renderQr($('qrBig'), url); renderQr($('qrSmall'), url);
       KQ.subscribe(code, refresh);
+      S.link = KQ.link(code, function (m) { if (m && m.wantPhotos) sharePhotos(); }, sharePhotos);
       setInterval(refresh, POLL_MS); // safety net if a realtime event is missed
       refresh();
     }).catch(function (err) {

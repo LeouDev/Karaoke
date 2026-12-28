@@ -8,12 +8,12 @@ dark stage. The tokens below are the TV's; the phone keeps its own in `web/phone
 | Token | Value |
 |---|---|
 | Font | `'Inter Tight', 'Helvetica Neue', Arial, sans-serif` — load `fonts.css` (weights 400–800 vendored in `web/fonts/`, no Google Fonts) |
-| Accent (orange) | `#FF6A00`; pressed `#E85F00`; soft tint `rgba(255,106,0,0.12)` |
+| Accent | white `#FFFFFF` with ink `#0B0B0C` text on it; second headline line silver `#A1A1A6`; soft tint `rgba(255,255,255,0.12)` |
 | Ink | `#0B0B0C` |
 | Pill radius | `999px` |
 | Card radius | phone `24px`, TV `36px` |
 | Headline style | weight 700–800, letter-spacing `-0.04em`, line-height `0.95` |
-| Label style | weight 600, small, orange for category labels (like "Premium" in the reference) |
+| Label style | weight 600, small, muted grey for category labels (like "Premium" in the reference) |
 | Easing | `cubic-bezier(0.22, 1, 0.36, 1)` (out-expo-ish) for entrances; `cubic-bezier(0.34, 1.56, 0.64, 1)` (spring overshoot) for pops |
 | Durations | taps 120 ms, entrances 420 ms, stagger 50 ms per item, screen changes 320 ms |
 | Reduced motion | `@media (prefers-reduced-motion: reduce)` → no movement, only short opacity fades |
@@ -23,7 +23,7 @@ box-shadow (the TV GPU is weak; the phone must stay smooth on old Androids).
 
 ## Phone (Apple Music style, black and white glass)
 
-- Black, white and greys only; light or dark follows the phone. Orange stays on the TV. Song artwork keeps its colours.
+- Black, white and greys only; light or dark follows the phone. The TV is black, white and greys too. Song artwork keeps its colours.
 - System font (SF on iPhone), Inter Tight as fallback. Large 34px titles, hairline rows, 52px square artwork.
 - Glass (`.glass` in `phone.css`): blurred backdrop, bright rim, soft shadow. Used on the search field, segment
   control, mini player, tab bar and round search button; solid when the phone asks for reduced transparency.
@@ -41,7 +41,7 @@ box-shadow (the TV GPU is weak; the phone must stay smooth on old Androids).
   the card (`https://i.ytimg.com/vi/<id>/default.jpg`, CSS `filter: blur()` is allowed only if static — never animated).
 - Text: white; secondary `rgba(255,255,255,0.6)`; section headings 34px semibold with a "See all"-style muted
   label on the right.
-- **Status pills**: orange pill with a white dot "● NOW SINGING" (like "● LIVE"); time pill with a clock icon
+- **Status pills**: white pill with a white dot "● NOW SINGING" (like "● LIVE"); time pill with a clock icon
   showing the song's elapsed time.
 - **Idle screen** (empty queue): left half = huge headline "Scan\nto sing." (~150px, 800 weight) + room code in a
   glass pill + phone URL small; right half = the QR code in a white rounded card, gently floating (slow 6 s
@@ -49,7 +49,7 @@ box-shadow (the TV GPU is weak; the phone must stay smooth on old Androids).
 - **Singers row** (top, like the avatar row): circular avatars = coloured circles with initials for each singer in
   the queue (in order), name under each, a green dot for whoever is singing now. Max ~8, then "+N".
 - **Up next screen** (between songs): the **fanned card stack** — the next song's card big and centred
-  (thumbnail, singer, title, "● UP NEXT" orange pill, 6 s countdown as a thin orange bar), the following 2 songs'
+  (thumbnail, singer, title, "● UP NEXT" white pill, 6 s countdown as a thin white bar), the following 2 songs'
   cards peeking behind it, rotated ±6° and offset, smaller and dimmer. When the countdown ends the front card
   scales up and fades into the video. When a song is skipped the stack shifts left: the front card slides out,
   the next one rotates into front (transform only).
