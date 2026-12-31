@@ -46,7 +46,7 @@ All async functions return Promises and reject with an Error on failure.
 | `KQ.mode` | `'supabase'` when config has url+key, else `'mock'` |
 | `KQ.createRoom()` → `code` | New 6-char room code, uppercase A–Z/2–9 without look-alikes (no 0,O,1,I,L) |
 | `KQ.roomExists(code)` → `bool` | |
-| `KQ.search(q)` → `[{videoId,title,channel,thumb}]` | Max 15 results. Supabase mode calls `/api/search`; mock mode returns fake results that contain the query text |
+| `KQ.search(q)` → `[{videoId,title,channel,thumb}]` | Max 15 results. Supabase mode calls `/api/search`, which looks in `web/api/_catalog.json` first (rebuild monthly with `node tools/catalog.mjs`) and spends a YouTube search only when that has under 3 matches; mock mode returns fake results that contain the query text |
 | `KQ.addSong(code, {videoId,title,channel,thumb,singer})` → `row` | Appends to the queue |
 | `KQ.getQueue(code)` → `row[]` | Rows with status `queued` or `playing`, oldest first |
 | `KQ.subscribe(code, onChange)` → `unsubscribe()` | `onChange()` (no args) whenever that room's queue changes; callers re-fetch with getQueue |

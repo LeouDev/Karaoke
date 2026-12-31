@@ -265,6 +265,7 @@
       var m = (err && err.message) || '';
       msg.textContent = /503/.test(m)
         ? 'Search is not set up yet (503). Ask the host to add the YouTube API key.'
+        : /\(429\)/.test(m) ? m.replace(' (429)', '')
         : 'Search failed' + (m ? ': ' + m : '.') + ' Try again.';
     });
   }
