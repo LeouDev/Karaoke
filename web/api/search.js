@@ -23,7 +23,9 @@ const FILLER = /^(karaoke|videoke|version|feat|ft|with|lyrics|by|the|a|and)$/;
 let songs; // [videoId, title, channel, ' normalised title '], loaded once per server instance
 function load() {
   if (!songs) {
-    const list = JSON.parse(readFileSync(join(process.cwd(), 'api', '_catalog.json'), 'utf8'));
+    // Vercel compiles this file to CommonJS, where __dirname is this folder; the local test runs it as a module.
+    const dir = typeof __dirname === 'string' ? __dirname : join(process.cwd(), 'api');
+    const list = JSON.parse(readFileSync(join(dir, '_catalog.json'), 'utf8'));
     songs = []; // only after the read worked, so a failure is retried instead of leaving an empty list
     for (const [channel, items] of list) {
       for (const [id, title] of items) songs.push([id, title, channel, ' ' + norm(title) + ' ']);
